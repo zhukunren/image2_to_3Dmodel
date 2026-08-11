@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#f7f8fc" />
+    <title>号池管理 - IMAGE2 Studio</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body class="account-page">
+    <div class="app-shell">
+      <header class="topbar admin-topbar">
+        <a class="brand" href="./index.html" aria-label="返回 IMAGE2 Studio 创作台">
+          <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span class="brand-copy"><strong>IMAGE2 STUDIO</strong><small>图像创作与 3D 生产工作台</small></span>
+        </a>
+        <nav class="topnav" aria-label="管理导航">
+          <a class="topnav-item" href="./index.html">返回创作台</a>
+          <a class="topnav-item is-active" href="./accounts.html">号池管理</a>
+        </nav>
+        <div class="account-actions"><span class="admin-badge">管理员</span><button class="avatar-button" type="button" aria-label="管理员账户">AD</button></div>
+      </header>
+
+      <main class="account-main">
+        <section class="account-page-heading">
+          <div>
+            <p class="eyebrow">ADMIN CONSOLE</p>
+            <h1>号池管理</h1>
+            <p class="page-lead">管理用于图像生产服务的账号可用性、额度和恢复状态。</p>
+          </div>
+          <div class="account-heading-actions">
+            <button class="secondary-button" type="button" id="connectionSettingsButton"><span class="mini-icon icon-plug" aria-hidden="true"></span>连接设置</button>
+            <button class="secondary-button" type="button" id="refreshAllButton"><span class="mini-icon icon-refresh" aria-hidden="true"></span>刷新全部</button>
+            <button class="secondary-button" type="button" id="exportAccountsButton"><span class="mini-icon icon-download" aria-hidden="true"></span>导出</button>
+            <button class="primary-button" type="button" id="openImportDialog"><span aria-hidden="true">+</span>导入账号</button>
+          </div>
+        </section>
+
+        <section class="account-source-banner" id="accountSourceBanner" aria-live="polite">
+          <span class="status-dot"></span><strong id="accountSourceTitle">正在载入账号池</strong><p id="accountSourceCopy">正在获取账号状态与额度。</p><button type="button" id="sourceRetryButton" hidden>重试连接</button><button type="button" id="sourceHelpButton">接口说明</button>
+        </section>
+
+        <section class="account-metrics" aria-label="账号池概览">
+          <article class="account-metric"><span>账户总数</span><strong id="metricTotal">--</strong><i class="tool-icon icon-gallery" aria-hidden="true"></i></article>
+          <article class="account-metric metric-ok"><span>正常账户</span><strong id="metricNormal">--</strong><i class="tool-icon icon-image" aria-hidden="true"></i></article>
+          <article class="account-metric metric-warn"><span>限流账户</span><strong id="metricLimited">--</strong><i class="tool-icon icon-clock" aria-hidden="true"></i></article>
+          <article class="account-metric metric-danger"><span>异常账户</span><strong id="metricAbnormal">--</strong><i class="tool-icon icon-cut" aria-hidden="true"></i></article>
+          <article class="account-metric metric-muted"><span>禁用账户</span><strong id="metricDisabled">--</strong><i class="tool-icon icon-frame" aria-hidden="true"></i></article>
+          <article class="account-metric metric-primary"><span>可用额度</span><strong id="metricQuota">--</strong><i class="tool-icon icon-coins" aria-hidden="true"></i></article>
+        </section>
+
+        <section class="account-list-section">
+          <div class="account-list-heading">
+            <div><h2>账户列表</h2><span id="accountCount">0</span></div>
+            <div class="account-filters">
+              <label class="search-field"><span class="mini-icon icon-search" aria-hidden="true"></span><input id="accountSearch" type="search" placeholder="搜索邮箱或 Token" autocomplete="off" /></label>
+              <select id="typeFilter" aria-label="按类型筛选"><option value="all">全部类型</option><option value="Free">Free</option><option value="Plus">Plus</option><option value="ProLite">ProLite</option><option value="Pro">Pro</option><option value="Team">Team</option></select>
+              <select id="statusFilter" aria-label="按状态筛选"><option value="all">全部状态</option><option value="正常">正常</option><option value="限流">限流</option><option value="异常">异常</option><option value="禁用">禁用</option></select>
+            </div>
+          </div>
+
+          <div class="account-bulk-actions" id="accountBulkActions">
+            <button class="table-action" type="button" id="refreshSelectedButton" disabled><span class="mini-icon icon-refresh" aria-hidden="true"></span>刷新选中</button>
+            <button class="table-action is-danger" type="button" id="deleteAbnormalButton" disabled><span aria-hidden="true">x</span>移除异常</button>
+            <button class="table-action is-danger" type="button" id="deleteSelectedButton" disabled><span aria-hidden="true">x</span>删除所选</button>
+            <span id="selectedSummary">未选择账户</span>
+          </div>
+
+          <div class="account-table-wrap">
+            <table class="account-table">
+              <thead><tr><th class="check-column"><input id="selectAll" type="checkbox" aria-label="选择当前页全部账号" /></th><th>Token</th><th>类型</th><th>状态</th><th>账号信息</th><th>额度</th><th>恢复时间</th><th>成功</th><th>失败</th><th>操作</th></tr></thead>
+              <tbody id="accountTableBody"></tbody>
+            </table>
+            <div id="emptyAccountState" class="account-empty" hidden><span class="mini-icon icon-search" aria-hidden="true"></span><strong>没有匹配的账户</strong><p>调整筛选条件或导入新的 Token 后重试。</p></div>
+          </div>
+
+          <footer class="account-pagination"><p id="paginationCopy">正在载入...</p><div><button class="icon-button compact" type="button" id="previousPage" aria-label="上一页">‹</button><span id="pageIndicator">1 / 1</span><button class="icon-button compact" type="button" id="nextPage" aria-label="下一页">›</button></div></footer>
+        </section>
+      </main>
+    </div>
+
+    <dialog id="importAccountsDialog" class="account-dialog">
+      <form method="dialog"><button class="icon-button close-dialog" aria-label="关闭导入窗口">x</button></form>
+      <p class="eyebrow">ACCOUNT IMPORT</p>
+      <h2>导入账号</h2>
+      <div class="import-mode-tabs" role="tablist" aria-label="导入方式"><button id="tokenImportMode" class="is-active" type="button" role="tab" aria-selected="true" aria-controls="tokenImportPanel" data-import-mode="token">粘贴 Token</button><button id="sub2apiImportMode" type="button" role="tab" aria-selected="false" aria-controls="sub2apiImportPanel" data-import-mode="sub2api">从 Sub2API 导入</button></div>
+      <section id="tokenImportPanel" role="tabpanel" aria-labelledby="tokenImportMode">
+        <p>每行一个 Token；也支持粘贴包含 <code>access_token</code> 的 JSON 数组。导入后 Token 仍会默认掩码显示。</p>
+        <label class="dialog-label" for="tokenInput">Access Token</label>
+        <textarea id="tokenInput" class="dialog-textarea" rows="8" placeholder="token-a&#10;token-b&#10;..." spellcheck="false" autocomplete="off"></textarea>
+        <label class="file-import-control" for="accountImportFile"><span class="mini-icon icon-download" aria-hidden="true"></span><span>从 .txt 或 JSON 文件载入</span><input id="accountImportFile" type="file" accept=".txt,.json,text/plain,application/json" /></label>
+        <div class="dialog-actions"><button class="secondary-button" type="button" data-dialog-close="importAccountsDialog">取消</button><button class="primary-button" type="button" id="importAccountsButton">导入账号</button></div>
+      </section>
+      <section id="sub2apiImportPanel" role="tabpanel" aria-labelledby="sub2apiImportMode" hidden>
+        <p>从已配置的 Sub2API 服务端读取 OpenAI OAuth 账号，再由服务端异步导入本地号池。浏览器不会接触远端账号的 Token。</p>
+        <div id="sub2apiUnavailable" class="remote-import-notice" hidden><span class="mini-icon icon-plug" aria-hidden="true"></span><div><strong>尚未配置管理员 API</strong><small>设置受控的 <code>accountPoolBaseUrl</code> 或 <code>sub2apiAdapterBaseUrl</code> 后可管理远程连接。</small></div></div>
+        <div class="sub2api-list-heading"><strong>Sub2API 连接</strong><div><button class="icon-button compact" type="button" id="refreshSub2apiServers" aria-label="刷新 Sub2API 连接" title="刷新连接">↻</button><button class="secondary-button" type="button" id="openSub2apiConnection">添加连接</button></div></div>
+        <div id="sub2apiServerList" class="sub2api-server-list"></div>
+        <div class="dialog-actions"><button class="secondary-button" type="button" data-dialog-close="importAccountsDialog">关闭</button></div>
+      </section>
+    </dialog>
+
+    <dialog id="sub2apiConnectionDialog" class="account-dialog sub2api-config-dialog">
+      <form method="dialog"><button class="icon-button close-dialog" aria-label="关闭 Sub2API 连接窗口">x</button></form>
+      <p class="eyebrow">SUB2API CONNECTION</p>
+      <h2 id="sub2apiConnectionTitle">添加 Sub2API 连接</h2>
+      <p>连接凭据仅提交给管理员后端。关闭此窗口后，密码和 API Key 输入会被清空。</p>
+      <div class="edit-fields sub2api-base-fields"><label class="select-field wide-field"><span>连接名称</span><input id="sub2apiName" type="text" placeholder="生产 Sub2API" autocomplete="off" /></label><label class="select-field wide-field"><span>服务地址</span><input id="sub2apiBaseUrl" type="url" placeholder="https://sub2api.example.com" autocomplete="off" /></label></div>
+      <div class="connection-auth-tabs" role="tablist" aria-label="连接认证方式"><button id="sub2apiPasswordAuth" class="is-active" type="button" role="tab" aria-selected="true" aria-controls="sub2apiPasswordFields" data-sub2api-auth="password">账号密码</button><button id="sub2apiApiKeyAuth" type="button" role="tab" aria-selected="false" aria-controls="sub2apiApiKeyFields" data-sub2api-auth="api-key">Admin API Key</button></div>
+      <section id="sub2apiPasswordFields" class="sub2api-secret-fields" role="tabpanel" aria-labelledby="sub2apiPasswordAuth"><label class="select-field"><span>管理员邮箱</span><input id="sub2apiEmail" type="email" autocomplete="off" /></label><label class="select-field"><span>管理员密码</span><input id="sub2apiPassword" type="password" autocomplete="new-password" /></label></section>
+      <section id="sub2apiApiKeyFields" class="sub2api-secret-fields" role="tabpanel" aria-labelledby="sub2apiApiKeyAuth" hidden><label class="select-field wide-field"><span>Admin API Key</span><input id="sub2apiApiKey" type="password" autocomplete="new-password" /></label></section>
+      <div class="sub2api-group-row"><label class="select-field wide-field"><span>分组 ID <small>可选，留空读取全部</small></span><input id="sub2apiGroupId" type="text" autocomplete="off" /></label><button class="secondary-button" id="fetchSub2apiGroups" type="button" disabled>读取分组</button></div>
+      <div id="sub2apiGroups" class="sub2api-group-list" hidden></div>
+      <div class="dialog-actions"><button class="secondary-button" type="button" data-dialog-close="sub2apiConnectionDialog">取消</button><button class="primary-button" type="button" id="saveSub2apiConnection">保存连接</button></div>
+    </dialog>
+
+    <dialog id="sub2apiAccountsDialog" class="account-dialog sub2api-accounts-dialog">
+      <form method="dialog"><button class="icon-button close-dialog" aria-label="关闭远端账号列表">x</button></form>
+      <p class="eyebrow">SUB2API ACCOUNT BROWSER</p>
+      <h2>选择远端 OpenAI 账号</h2>
+      <p id="sub2apiBrowserServer" class="dialog-server-name"></p>
+      <div class="sub2api-browser-toolbar"><label class="search-field"><span class="mini-icon icon-search" aria-hidden="true"></span><input id="sub2apiAccountSearch" type="search" placeholder="搜索邮箱、名称或套餐" autocomplete="off" /></label><label class="sub2api-account-filter"><span>账号状态</span><select id="sub2apiAccountHealthFilter"><option value="ready">优先可导入</option><option value="with-refresh">仅有刷新令牌</option><option value="attention">需要核验</option><option value="all">全部账号</option></select></label><button class="icon-button compact" type="button" id="refreshSub2apiAccounts" aria-label="刷新远端账号列表" title="刷新远端账号">↻</button><span id="sub2apiSelectedCount">已选 0 个</span></div>
+      <p id="sub2apiVisibleRange" class="sub2api-visible-range" aria-live="polite"></p>
+      <div class="sub2api-account-list"><div class="sub2api-account-head"><label><input id="selectAllSub2apiAccounts" type="checkbox" /> 全选筛选结果</label><span>套餐</span><span>状态</span><span>刷新令牌</span></div><div id="sub2apiAccountRows"></div></div>
+      <div id="sub2apiBrowserPagination" class="sub2api-browser-pagination" hidden><span id="sub2apiBrowserPaginationText">1 / 1</span><div><button class="icon-button compact" type="button" id="previousSub2apiPage" aria-label="远端账号上一页">‹</button><button class="icon-button compact" type="button" id="nextSub2apiPage" aria-label="远端账号下一页">›</button></div></div>
+      <div class="dialog-actions"><button class="secondary-button" type="button" data-dialog-close="sub2apiAccountsDialog">取消</button><button class="primary-button" type="button" id="startSub2apiImport">开始导入</button></div>
+    </dialog>
+
+    <dialog id="editAccountDialog" class="account-dialog">
+      <form method="dialog"><button class="icon-button close-dialog" aria-label="关闭编辑窗口">x</button></form>
+      <p class="eyebrow">ACCOUNT SETTINGS</p>
+      <h2>编辑账号</h2>
+      <p id="editAccountToken" class="masked-token"></p>
+      <div class="edit-fields">
+        <label class="select-field"><span>账号类型</span><select id="editType"><option value="Free">Free</option><option value="Plus">Plus</option><option value="ProLite">ProLite</option><option value="Pro">Pro</option><option value="Team">Team</option></select></label>
+        <label class="select-field"><span>状态</span><select id="editStatus"><option value="正常">正常</option><option value="限流">限流</option><option value="异常">异常</option><option value="禁用">禁用</option></select></label>
+        <label class="select-field"><span>可用额度</span><input id="editQuota" type="number" min="0" step="1" /></label>
+      </div>
+      <div class="dialog-actions"><button class="secondary-button" type="button" data-dialog-close="editAccountDialog">取消</button><button class="primary-button" type="button" id="saveAccountButton">保存修改</button></div>
+    </dialog>
+
+    <dialog id="accountContractDialog" class="contract-dialog">
+      <form method="dialog"><button class="icon-button close-dialog" aria-label="关闭接口说明">x</button></form>
+      <p class="eyebrow">ACCOUNT POOL API CONTRACT</p>
+      <h2>号池接口</h2>
+      <p>未配置 <code>window.IMAGE2_STUDIO_CONFIG.accountPoolBaseUrl</code> 时，页面使用与真实接口隔离的本地演示数据。</p>
+      <pre>GET    /api/accounts
+POST   /api/accounts                 { tokens: string[] }
+DELETE /api/accounts                 { tokens: string[] }
+POST   /api/accounts/refresh         { access_tokens: string[] }
+POST   /api/accounts/update          { access_token, type, status, quota }</pre>
+      <p>远程模式使用 <code>Authorization: Bearer &lt;token&gt;</code>。生产环境应由后端保存账号凭据，浏览器仅显示掩码和操作结果。</p>
+    </dialog>
+
+    <dialog id="accountConnectionDialog" class="account-dialog account-connection-dialog">
+      <form method="dialog"><button class="icon-button close-dialog" aria-label="关闭管理员接口连接设置">x</button></form>
+      <p class="eyebrow">ADMIN API CONNECTION</p>
+      <h2>连接管理员接口</h2>
+      <p>端点与管理员令牌只保留在当前页面会话中，不会写入浏览器存储。</p>
+      <div id="accountConnectionStatus" class="connection-status" aria-live="polite"></div>
+      <div class="connection-fields">
+        <label class="select-field"><span>账号池 API 地址</span><input id="accountPoolEndpoint" class="dialog-input" type="url" placeholder="https://image2api.example.com" autocomplete="off" /></label>
+        <label class="select-field"><span>Sub2API 适配器地址 <small>可选，默认使用账号池 API 地址</small></span><input id="sub2apiAdapterEndpoint" class="dialog-input" type="url" placeholder="https://image2api.example.com" autocomplete="off" /></label>
+        <label class="select-field"><span>管理员访问令牌</span><input id="accountAdminToken" class="dialog-input" type="password" autocomplete="new-password" /></label>
+      </div>
+      <p class="connection-hint">Sub2API 地址必须是受控的 IMAGE2 API 适配器，不是远端 Sub2API 服务地址。</p>
+      <div class="dialog-actions"><button class="secondary-button" type="button" id="clearAccountConnectionButton">清除临时连接</button><button class="primary-button" type="button" id="saveAccountConnectionButton">验证并连接</button></div>
+    </dialog>
+
+    <div class="toast" id="accountToast" role="status" aria-live="polite"></div>
+    <script>
+      (() => {
+        if (!/^https?:$/.test(window.location.protocol)) return;
+        const current = window.IMAGE2_STUDIO_CONFIG || {};
+        const baseUrl = window.location.origin;
+        window.IMAGE2_STUDIO_CONFIG = {
+          ...current,
+          accountPoolBaseUrl: current.accountPoolBaseUrl || baseUrl,
+          sub2apiAdapterBaseUrl: current.sub2apiAdapterBaseUrl || baseUrl,
+          threeDBaseUrl: current.threeDBaseUrl || baseUrl,
+          getAccessToken: current.getAccessToken || (() => window.image2Auth?.getAccessToken?.() || window.__image2AccessToken || ""),
+        };
+      })();
+    </script>
+    <script type="module" src="./src/entries/accounts.js"></script>
+  </body>
+</html>

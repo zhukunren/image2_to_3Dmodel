@@ -1,0 +1,113 @@
+name: IMAGE2 quality gate
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install dependencies
+        run: |
+          npm ci
+          python -m pip install -r requirements.txt
+      - name: Run tests and static checks
+        run: npm test
+      - name: Run quality checks
+        run: npm run check
+      - name: Build browser artifacts
+        run: npm run build:vite
+      - name: Verify migration command surface
+        run: |
+          python -m backend.db.migrate upgrade --database-url sqlite:///./.image2-data/ci.db
+          python -m backend.db.migrate check --database-url sqlite:///./.image2-data/ci.db
+      - name: Verify worker registry surface
+        run: python -c "from backend.legacy_app import create_worker_registry; assert 'three_d_provider' in create_worker_registry().kinds()"
+      - name: Validate Compose reference
+        env:
+          POSTGRES_PASSWORD: ci-only-password
+          MINIO_ROOT_USER: ci-minio-user
+          MINIO_ROOT_PASSWORD: ci-only-password
+          IMAGE2_DB_ENCRYPTION_KEY: ci-only-db-key
+          DATABASE_URL: postgresql+psycopg2://image2:ci-only-password@db:5432/image2
+          CORS_ORIGINS: https://studio.example.test
+        run: docker compose config --quiet
+      - name: Verify container image references
+        run: python -m unittest tests.test_container_images -v
+
+  infrastructure-integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16.8
+        env:
+          POSTGRES_DB: image2
+          POSTGRES_USER: image2
+          POSTGRES_PASSWORD: ci-only-password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U image2 -d image2"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+      redis:
+        image: redis:7.4.2
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install Python dependencies
+        run: python -m pip install -r requirements.txt
+      - name: Start disposable MinIO
+        run: |
+          docker run -d --name image2-minio \
+            -p 9000:9000 -p 9001:9001 \
+            -e MINIO_ROOT_USER=ci-minio-user \
+            -e MINIO_ROOT_PASSWORD=ci-only-password \
+            minio/minio:RELEASE.2024-06-13T22-53-53Z server /data --console-address :9001
+          for attempt in {1..30}; do
+            curl -fsS http://127.0.0.1:9000/minio/health/live && exit 0
+            sleep 2
+          done
+          exit 1
+      - name: Create disposable object-storage bucket
+        run: >-
+          python -c "import boto3; c=boto3.client('s3', endpoint_url='http://127.0.0.1:9000', aws_access_key_id='ci-minio-user', aws_secret_access_key='ci-only-password', region_name='us-east-1'); c.create_bucket(Bucket='image2')"
+      - name: Run infrastructure smoke tests
+        env:
+          IMAGE2_RUN_INTEGRATION: "1"
+          ENVIRONMENT: development
+          IMAGE2_DB_ENCRYPTION_KEY: ci-only-db-key
+          DATABASE_URL: postgresql+psycopg2://image2:ci-only-password@127.0.0.1:5432/image2
+          IMAGE2_REDIS_URL: redis://127.0.0.1:6379/0
+          IMAGE2_S3_ENDPOINT: http://127.0.0.1:9000
+          IMAGE2_S3_BUCKET: image2
+          IMAGE2_S3_REGION: us-east-1
+          IMAGE2_S3_ACCESS_KEY: ci-minio-user
+          IMAGE2_S3_SECRET_KEY: ci-only-password
+        run: python -m unittest tests.test_integration_optional -v

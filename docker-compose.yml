@@ -1,0 +1,128 @@
+services:
+  db:
+    image: postgres:16.8-alpine3.21
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-image2}
+      POSTGRES_USER: ${POSTGRES_USER:-image2}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+    volumes:
+      - image2-postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  redis:
+    image: redis:7.4.2-alpine3.21
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - image2-redis:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  minio:
+    image: minio/minio:RELEASE.2024-06-13T22-53-53Z
+    command: ["server", "/data", "--console-address", ":9001"]
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:?MINIO_ROOT_USER is required}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?MINIO_ROOT_PASSWORD is required}
+    volumes:
+      - image2-minio:/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:9000/minio/health/live >/dev/null"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  minio-init:
+    image: minio/mc:RELEASE.2024-06-12T14-34-03Z
+    depends_on:
+      minio:
+        condition: service_healthy
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:?MINIO_ROOT_USER is required}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?MINIO_ROOT_PASSWORD is required}
+      IMAGE2_S3_BUCKET: ${IMAGE2_S3_BUCKET:-image2}
+    entrypoint: ["/bin/sh", "-ec"]
+    command: >-
+      mc alias set local http://minio:9000 "$${MINIO_ROOT_USER}" "$${MINIO_ROOT_PASSWORD}";
+      mc mb --ignore-existing "local/$${IMAGE2_S3_BUCKET}"
+
+  migrate:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      ENVIRONMENT: production
+      DATABASE_URL: ${DATABASE_URL:?DATABASE_URL is required}
+      IMAGE2_DB_ENCRYPTION_KEY: ${IMAGE2_DB_ENCRYPTION_KEY:?IMAGE2_DB_ENCRYPTION_KEY is required}
+      IMAGE2_ALLOW_SQLITE_PRODUCTION: "false"
+    command: ["python", "-m", "backend.db.migrate", "upgrade"]
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+      minio-init:
+        condition: service_completed_successfully
+    environment: &image2-runtime-env
+      ENVIRONMENT: production
+      DATABASE_URL: ${DATABASE_URL:?DATABASE_URL is required}
+      IMAGE2_DB_ENCRYPTION_KEY: ${IMAGE2_DB_ENCRYPTION_KEY:?IMAGE2_DB_ENCRYPTION_KEY is required}
+      IMAGE2_ALLOW_SQLITE_PRODUCTION: "false"
+      IMAGE2_STORAGE_BACKEND: s3
+      IMAGE2_S3_ENDPOINT: http://minio:9000
+      IMAGE2_S3_BUCKET: ${IMAGE2_S3_BUCKET:-image2}
+      IMAGE2_S3_REGION: ${IMAGE2_S3_REGION:-us-east-1}
+      IMAGE2_S3_ACCESS_KEY: ${MINIO_ROOT_USER:?MINIO_ROOT_USER is required}
+      IMAGE2_S3_SECRET_KEY: ${MINIO_ROOT_PASSWORD:?MINIO_ROOT_PASSWORD is required}
+      IMAGE2_QUEUE_BACKEND: redis
+      IMAGE2_REDIS_URL: redis://redis:6379/0
+      IMAGE2_RATE_LIMIT_BACKEND: redis
+      IMAGE2_RATE_LIMIT_REDIS_URL: redis://redis:6379/1
+      CORS_ORIGINS: ${CORS_ORIGINS:?CORS_ORIGINS is required}
+      IMAGE2_REQUIRE_HTTPS: "true"
+      IMAGE2_CSRF_ENABLED: "true"
+      HOST: 0.0.0.0
+      PORT: 8000
+    ports:
+      - "${IMAGE2_BIND:-127.0.0.1}:8000:8000"
+    healthcheck:
+      # Keep the probe representative of the trusted proxy path. Liveness is
+      # intentionally reachable before proxy headers, while readiness and
+      # user traffic still enforce the production HTTPS policy.
+      test: ["CMD-SHELL", "python -c \"import urllib.request; request=urllib.request.Request('http://127.0.0.1:8000/health/live', headers={'X-Forwarded-Proto':'https'}); urllib.request.urlopen(request, timeout=2)\""]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  worker:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+      minio-init:
+        condition: service_completed_successfully
+    environment: *image2-runtime-env
+    command: ["python", "-m", "backend.workers.serve"]
+
+volumes:
+  image2-postgres:
+  image2-redis:
+  image2-minio:

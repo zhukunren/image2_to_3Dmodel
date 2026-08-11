@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#f7f8fc" />
+    <title>IMAGE2 Studio</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <a class="brand" href="#create" aria-label="IMAGE2 Studio 创作台">
+          <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span class="brand-copy"><strong>IMAGE2 STUDIO</strong><small>图像创作与 3D 生产工作台</small></span>
+        </a>
+
+        <nav class="topnav" aria-label="主导航">
+          <button class="topnav-item is-active" type="button" data-topnav="create">创作</button>
+          <button class="topnav-item" type="button" data-topnav="models">模型广场</button>
+          <button class="topnav-item" type="button" data-topnav="works">我的作品</button>
+          <button class="topnav-item" type="button" data-topnav="inspiration">灵感库</button>
+          <button class="topnav-item" type="button" data-topnav="pricing">定价</button>
+        </nav>
+
+        <div class="account-actions">
+          <button class="credit-pill" type="button" data-action="balance" title="查看点数明细">
+            <span class="mini-icon icon-coins" aria-hidden="true"></span>
+            <span>剩余点数</span><strong id="pointBalance">--</strong>
+          </button>
+          <a class="admin-link" href="./accounts.html">号池管理</a>
+          <button class="upgrade-button" type="button" data-action="upgrade">升级会员</button>
+          <button class="icon-button notification-button" type="button" aria-label="通知" data-action="notice"><span class="mini-icon icon-bell" aria-hidden="true"></span><b></b></button>
+          <button class="secondary-button auth-button" id="authButton" type="button" data-action="auth">登录</button>
+          <button class="avatar-button" type="button" aria-label="账户菜单" data-action="account">YU</button>
+        </div>
+      </header>
+
+      <div class="studio-layout">
+        <aside class="sidebar" id="studioSidebar">
+          <div class="sidebar-group">
+            <p class="sidebar-title">创作</p>
+            <button class="tool-item is-active" type="button" data-tool="text-to-image" aria-label="文生图"><span class="tool-icon icon-image" aria-hidden="true"></span><span>文生图</span></button>
+            <button class="tool-item" type="button" data-tool="image-to-image" aria-label="图生图"><span class="tool-icon icon-frame" aria-hidden="true"></span><span>图生图</span></button>
+            <button class="tool-item" type="button" data-tool="inpaint" aria-label="局部重绘"><span class="tool-icon icon-brush" aria-hidden="true"></span><span>局部重绘</span><em>MASK</em></button>
+            <button class="tool-item is-disabled" type="button" data-tool="control" title="等待控制生成服务接入" aria-label="控制生成，待接入" disabled><span class="tool-icon icon-nodes" aria-hidden="true"></span><span>控制生成</span><em>待接入</em></button>
+            <button class="tool-item" type="button" data-tool="style" aria-label="风格迁移"><span class="tool-icon icon-spark" aria-hidden="true"></span><span>风格迁移</span></button>
+          </div>
+
+          <div class="sidebar-group">
+            <p class="sidebar-title">进阶工具</p>
+            <button class="tool-item is-disabled" type="button" data-tool="video" title="等待视频服务接入" aria-label="视频生成，待接入" disabled><span class="tool-icon icon-play" aria-hidden="true"></span><span>视频生成</span><em>Beta</em></button>
+            <button class="tool-item" type="button" data-tool="three-d" title="打开 3D 模型任务面板" aria-label="3D 模型生成"><span class="tool-icon icon-cube" aria-hidden="true"></span><span>3D 模型生成</span><em>API</em></button>
+            <button class="tool-item" type="button" data-tool="upscale" title="对已选图片执行本地 2x 高质量重采样" aria-label="高清放大"><span class="tool-icon icon-expand" aria-hidden="true"></span><span>高清放大</span><em>2x</em></button>
+            <button class="tool-item" type="button" data-tool="cutout" title="使用 image2 图生图生成透明背景 PNG" aria-label="AI 去背景"><span class="tool-icon icon-cut" aria-hidden="true"></span><span>AI 去背景</span><em>图生图</em></button>
+          </div>
+
+          <div class="sidebar-group sidebar-group-bottom">
+            <p class="sidebar-title">我的</p>
+            <button class="tool-item" type="button" data-action="works"><span class="tool-icon icon-gallery" aria-hidden="true"></span><span>我的作品</span></button>
+            <button class="tool-item" type="button" data-action="favorites"><span class="tool-icon icon-star" aria-hidden="true"></span><span>收藏夹</span></button>
+            <button class="tool-item" type="button" data-action="history"><span class="tool-icon icon-clock" aria-hidden="true"></span><span>历史记录</span></button>
+            <button class="tool-item" type="button" data-action="downloads"><span class="tool-icon icon-download" aria-hidden="true"></span><span>下载管理</span></button>
+          </div>
+
+          <section class="usage-card" aria-label="本月创作点数">
+            <div><strong>本月创作额度</strong><button type="button" class="icon-button compact" aria-label="查看额度说明" data-action="usage-info">i</button></div>
+            <p><b id="usageUsed">--</b> / <span id="usageLimit">--</span> 点</p>
+            <span class="usage-track"><i id="usageTrackFill"></i></span>
+            <button type="button" data-action="upgrade">升级计划</button>
+          </section>
+        </aside>
+
+        <main class="main-content" id="create">
+          <section class="workspace" aria-label="图像创作工作台">
+            <div class="workspace-toolbar">
+              <div class="workflow-steps" aria-label="创作步骤">
+                <button class="workflow-step is-current" type="button" data-step="1" aria-current="step"><span>1</span>提示词与生成图片</button>
+                <i aria-hidden="true"></i>
+                <button class="workflow-step" type="button" data-step="2"><span>2</span>优化与编辑</button>
+                <i aria-hidden="true"></i>
+                <button class="workflow-step" type="button" data-step="3"><span>3</span>生成 3D 模型</button>
+              </div>
+              <div class="workspace-actions">
+                <label class="toggle-control"><span>批量生成</span><input id="batchToggle" type="checkbox" checked /><i aria-hidden="true"></i></label>
+                <button type="button" class="secondary-button" data-action="advanced"><span class="mini-icon icon-sliders" aria-hidden="true"></span>高级设置</button>
+              </div>
+            </div>
+
+            <div class="workspace-grid">
+              <section class="creation-column">
+                <div class="prompt-heading">
+                  <div><h1 id="toolTitle">文生图</h1><p id="toolDescription">将文字描述转为可继续编辑的图片方案。</p></div>
+                  <button class="assistant-button" type="button" data-action="optimize"><span class="tool-icon icon-spark" aria-hidden="true"></span>AI 助手</button>
+                </div>
+
+                <label class="input-label" for="promptInput">提示词 <span>自动保存</span></label>
+                <div class="prompt-editor">
+                  <textarea id="promptInput" maxlength="1000" spellcheck="false">流线型未来概念车，银白陶瓷质感，停在雨后霓虹城市街道，低机位广角，真实反射与体积光，产品级 3D 渲染</textarea>
+                  <div class="prompt-editor-footer"><span id="promptLength">58 / 1000</span><button type="button" class="clear-prompt" data-action="clear-prompt" aria-label="清空提示词">x</button></div>
+                </div>
+
+                <div class="reference-upload" id="referenceUpload" hidden>
+                  <div class="reference-upload-heading"><span>参考图</span><small id="referenceRequirement">图生图模式必选</small></div>
+                  <label class="upload-button" for="referenceImageInput"><span class="mini-icon icon-upload" aria-hidden="true"></span>选择图片</label>
+                  <input id="referenceImageInput" type="file" accept="image/png,image/jpeg,image/webp" hidden />
+                  <div class="reference-preview" id="referencePreview" hidden>
+                    <img id="referencePreviewImage" alt="参考图预览" />
+                    <span id="referenceFileName"></span>
+                    <button type="button" class="icon-button compact" data-action="clear-reference" aria-label="移除参考图">x</button>
+                  </div>
+                  <div class="mask-upload" id="maskUpload" hidden>
+                    <label class="upload-button" for="maskImageInput"><span class="mini-icon icon-brush" aria-hidden="true"></span>选择 PNG 遮罩</label>
+                    <input id="maskImageInput" type="file" accept="image/png" hidden />
+                    <div class="reference-preview" id="maskPreview" hidden>
+                      <span id="maskFileName"></span>
+                      <button type="button" class="icon-button compact" data-action="clear-mask" aria-label="移除遮罩">x</button>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="tag-row" aria-label="推荐提示词标签">
+                  <span>推荐：</span>
+                  <button type="button" data-prompt-tag="赛博朋克">赛博朋克</button>
+                  <button type="button" data-prompt-tag="未来城市">未来城市</button>
+                  <button type="button" data-prompt-tag="霓虹光">霓虹光</button>
+                  <button type="button" data-prompt-tag="夜景">夜景</button>
+                  <button type="button" data-prompt-tag="写实">写实</button>
+                  <button type="button" data-prompt-tag="动画国风">动画国风</button>
+                  <button type="button" class="refresh-tags" data-action="refresh-tags" aria-label="换一批提示词">↻</button>
+                </div>
+
+                <div class="settings-grid">
+                  <label class="select-field"><span>模型 <small>可选</small></span><select id="modelSelect"><option value="gpt-image-2">通用模型 v2.1</option><option value="gpt-image-2">产品视觉 v1.4</option><option value="gpt-image-2">概念设计 v1.0</option></select></label>
+                  <label class="select-field"><span>比例</span><select id="ratioSelect"><option value="16:9">16:9 宽屏</option><option value="1:1">1:1 方形</option><option value="9:16">9:16 竖幅</option><option value="4:3">4:3 标准</option></select></label>
+                  <label class="select-field"><span>风格</span><select id="styleSelect"><option>写实影像</option><option>3D 渲染</option><option>电影剧照</option><option>插画概念</option></select></label>
+                  <label class="select-field"><span>数量</span><select id="countSelect"><option value="4">4 张</option><option value="2">2 张</option><option value="1">1 张</option></select></label>
+                </div>
+
+                <section class="candidate-gallery" aria-label="生成候选图片">
+                  <div class="gallery-main"><button class="image-choice is-selected" type="button" data-art-index="0" aria-label="选择结果 1"><img data-art="0" alt="生成候选图 1" /><span class="selected-badge">已选</span><span class="image-actions">本地预览</span></button></div>
+                  <div class="gallery-side"><button class="image-choice" type="button" data-art-index="1" aria-label="选择结果 2"><img data-art="1" alt="生成候选图 2" /><span class="image-actions">本地预览</span></button><button class="image-choice" type="button" data-art-index="2" aria-label="选择结果 3"><img data-art="2" alt="生成候选图 3" /><span class="image-actions">本地预览</span></button></div>
+                </section>
+
+                <div class="thumbnail-strip" aria-label="更多候选图">
+                  <button class="strip-arrow" type="button" data-action="previous-art" aria-label="上一组候选图">‹</button>
+                  <div id="candidateThumbnails" class="thumbnail-list"></div>
+                  <button class="strip-arrow" type="button" data-action="next-art" aria-label="下一组候选图">›</button>
+                </div>
+
+                <div class="generation-actions">
+                  <button class="primary-button generate-image-button" id="generateImageButton" type="button" data-action="generate-image"><span class="mini-icon icon-spark" aria-hidden="true"></span>生成图片</button>
+                  <button class="secondary-button" type="button" data-action="regenerate"><span class="mini-icon icon-refresh" aria-hidden="true"></span>重新生成</button>
+                  <button class="secondary-button" type="button" data-action="edit"><span class="mini-icon icon-brush" aria-hidden="true"></span>局部重绘</button>
+                  <button class="secondary-button" type="button" data-action="upscale"><span class="mini-icon icon-expand" aria-hidden="true"></span>高清放大</button>
+                  <button class="secondary-button" type="button" data-action="transfer"><span class="mini-icon icon-spark" aria-hidden="true"></span>风格迁移</button>
+                  <button class="primary-button" id="continueTo3d" type="button" data-action="continue-3d">下一步：生成 3D 模型 <span aria-hidden="true">→</span></button>
+                </div>
+                <div class="generation-status" id="generationStatus" role="status" aria-live="polite">本地预览已就绪</div>
+              </section>
+
+              <aside class="three-d-panel" aria-label="3D 模型任务面板">
+                <div class="three-d-heading"><div><p>下一步</p><h2>生成 3D 模型</h2></div><button class="icon-button compact" type="button" data-action="contract" aria-label="查看 3D API 接口说明">?</button></div>
+                <div class="provider-status"><span class="status-dot"></span><strong id="providerState">3D 服务尚未接入</strong><button type="button" data-action="contract">查看接口</button></div>
+                <div class="model-preview" id="modelPreview">
+                  <img id="threeDSourcePreview" alt="选中图片预览" />
+                  <div class="preview-grid" aria-hidden="true"></div>
+                  <div class="preview-copy"><span class="tool-icon icon-cube" aria-hidden="true"></span><strong>等待真实模型</strong><small>接入服务后在此显示 GLB 交互预览</small></div>
+                </div>
+                <div class="material-strip" aria-label="材质预设预览"><button class="material-swatch is-active" type="button" data-material="default" aria-label="默认材质"><span></span></button><button class="material-swatch" type="button" data-material="matte" aria-label="哑光材质"><span></span></button><button class="material-swatch" type="button" data-material="carbon" aria-label="碳纤维材质"><span></span></button><button class="material-swatch" type="button" data-material="metal" aria-label="金属材质"><span></span></button><button class="material-swatch" type="button" data-material="glass" aria-label="玻璃材质"><span></span></button></div>
+
+                <fieldset class="control-group"><legend>模型精度</legend><label><input type="radio" name="precision" value="draft" />低 <small>快速</small></label><label><input type="radio" name="precision" value="standard" checked />标准 <small>推荐</small></label><label><input type="radio" name="precision" value="high" />高 <small>精细</small></label></fieldset>
+                <fieldset class="control-group"><legend>输出格式</legend><label><input type="checkbox" name="format" value="glb" checked />GLB</label><label><input type="checkbox" name="format" value="obj" />OBJ</label><label><input type="checkbox" name="format" value="fbx" />FBX</label><label><input type="checkbox" name="format" value="stl" />STL</label></fieldset>
+                <div class="job-placeholder" id="jobPlaceholder"><span class="mini-icon icon-plug" aria-hidden="true"></span><div><strong>已保留异步任务接口</strong><p>接入服务商后将自动支持排队、进度、重试和格式下载。</p></div></div>
+                <button class="primary-button full-width" id="create3dJob" type="button" data-action="create-3d" disabled>等待 3D 服务接入</button>
+                <div class="job-actions"><button class="secondary-button" id="cancel3dJob" type="button" data-action="cancel-3d" hidden>取消任务</button><button class="secondary-button" id="retry3dJob" type="button" data-action="retry-3d" hidden>重试任务</button></div>
+                <p class="estimate">预计生成时间将由服务商能力返回</p>
+              </aside>
+            </div>
+          </section>
+
+          <section class="inspiration-section" id="inspiration">
+            <div class="section-heading"><div><p>灵感库</p><h2>从已验证的视觉方向开始</h2></div><button class="text-button" type="button" data-action="refresh-inspiration">换一组 <span aria-hidden="true">↻</span></button></div>
+            <div class="inspiration-tabs" role="tablist"><button class="is-active" type="button" data-inspiration-filter="all">全部</button><button type="button" data-inspiration-filter="architecture">建筑</button><button type="button" data-inspiration-filter="character">人物</button><button type="button" data-inspiration-filter="vehicle">载具</button><button type="button" data-inspiration-filter="nature">自然</button><button type="button" data-inspiration-filter="animation">动画</button><button type="button" data-inspiration-filter="product">产品</button></div>
+            <div class="inspiration-grid" id="inspirationGrid"></div>
+          </section>
+        </main>
+      </div>
+    </div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <dialog id="libraryDialog" class="library-dialog">
+      <form method="dialog"><button class="icon-button close-dialog" aria-label="关闭作品库">x</button></form>
+      <div class="library-heading">
+        <div><p class="eyebrow">MY LIBRARY</p><h2 id="libraryTitle">我的作品</h2></div>
+        <span id="libraryCount" class="library-count">0</span>
+      </div>
+      <div class="library-tabs" role="tablist" aria-label="作品库视图">
+        <button type="button" data-library-view="works">作品</button>
+        <button type="button" data-library-view="favorites">收藏</button>
+        <button type="button" data-library-view="history">历史</button>
+        <button type="button" data-library-view="downloads">下载</button>
+      </div>
+      <div id="libraryList" class="library-list"></div>
+      <p id="libraryEmpty" class="library-empty" hidden>这里还没有可展示的内容。生成图片后，结果会自动出现在作品库。</p>
+    </dialog>
+
+    <dialog id="contractDialog" class="contract-dialog">
+      <form method="dialog"><button class="icon-button close-dialog" aria-label="关闭接口说明">x</button></form>
+      <p class="eyebrow">3D API CONTRACT</p>
+      <h2>图像转 3D 的异步任务</h2>
+      <p>页面会调用当前配置的 3D 服务。未配置独立服务时，后端提供本地任务模拟；配置服务商后，成功的模型会保存到工作台对象存储并提供同源下载。</p>
+      <pre>GET  /api/three-d/capabilities
+POST /api/three-d/jobs
+GET  /api/three-d/jobs/{jobId}
+POST /api/three-d/jobs/{jobId}/cancel
+POST /api/three-d/jobs/{jobId}/retry
+GET  /api/assets/{assetId}/download?format=glb</pre>
+      <p>创建任务使用工作台已拥有的 <code>source_asset_id</code>，并携带质量与格式选项。状态为 <code>queued</code>、<code>running</code>、<code>succeeded</code>、<code>failed</code> 或 <code>cancelled</code>。</p>
+    </dialog>
+
+    <dialog id="advancedDialog" class="advanced-dialog">
+      <form method="dialog"><button class="icon-button close-dialog" aria-label="关闭高级设置">x</button></form>
+      <p class="eyebrow">GENERATION SETTINGS</p>
+      <h2>高级生成设置</h2>
+      <form id="advancedForm" class="advanced-form">
+        <div class="advanced-grid">
+          <label class="select-field"><span>生成质量</span><select id="qualitySelect" name="quality"><option value="auto">自动</option><option value="high">高</option><option value="medium">中</option><option value="low">低</option></select></label>
+          <label class="select-field"><span>背景</span><select id="backgroundSelect" name="background"><option value="auto">自动</option><option value="opaque">不透明</option><option value="transparent">透明</option></select></label>
+          <label class="select-field"><span>输出格式</span><select id="outputFormatSelect" name="outputFormat"><option value="png">PNG</option><option value="webp">WebP</option><option value="jpeg">JPEG</option></select></label>
+        </div>
+        <p class="advanced-note">设置会随下一次云端生成或编辑请求发送；本地预览固定使用 PNG。</p>
+        <div class="dialog-actions"><button class="secondary-button" id="resetAdvanced" type="button">恢复默认</button><button class="primary-button" type="submit">应用设置</button></div>
+      </form>
+    </dialog>
+
+    <dialog id="authDialog" class="auth-dialog">
+      <form method="dialog"><button class="icon-button close-dialog" aria-label="关闭登录窗口">x</button></form>
+      <p class="eyebrow">ACCOUNT</p>
+      <h2 id="authTitle">登录工作台</h2>
+      <form id="authForm" class="auth-form">
+        <label class="select-field"><span>邮箱</span><input id="authEmail" type="email" autocomplete="email" required /></label>
+        <label class="select-field"><span>密码</span><input id="authPassword" type="password" minlength="8" autocomplete="current-password" required /></label>
+        <label class="select-field auth-name-field" hidden><span>显示名称</span><input id="authName" type="text" maxlength="120" autocomplete="name" /></label>
+        <button class="primary-button full-width" id="authSubmit" type="submit">登录</button>
+      </form>
+      <button class="text-button auth-switch" id="authSwitch" type="button">创建新账户</button>
+      <button class="secondary-button full-width" id="authLogout" type="button" hidden>退出登录</button>
+      <p class="auth-status" id="authStatus" role="status" aria-live="polite"></p>
+    </dialog>
+
+    <script>
+      (() => {
+        if (!/^https?:$/.test(window.location.protocol)) return;
+        const current = window.IMAGE2_STUDIO_CONFIG || {};
+        const baseUrl = window.location.origin;
+        window.IMAGE2_STUDIO_CONFIG = {
+          ...current,
+          accountPoolBaseUrl: current.accountPoolBaseUrl || baseUrl,
+          sub2apiAdapterBaseUrl: current.sub2apiAdapterBaseUrl || baseUrl,
+          threeDBaseUrl: current.threeDBaseUrl || baseUrl,
+          getAccessToken: current.getAccessToken || (() => window.image2Auth?.getAccessToken?.() || window.__image2AccessToken || ""),
+        };
+      })();
+    </script>
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "/vendor/three/three.module.js",
+          "three/addons/": "/vendor/three/addons/"
+        }
+      }
+    </script>
+    <script type="module" src="./src/entries/studio.js"></script>
+  </body>
+</html>

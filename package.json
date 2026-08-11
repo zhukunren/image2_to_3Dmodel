@@ -1,0 +1,27 @@
+{
+  "name": "image2-production-3d-studio",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "python backend/main.py",
+    "start": "python -m backend.serve",
+    "legacy:static": "node server.mjs",
+    "build": "node tools/build-frontend.mjs",
+    "build:vite": "node tools/build-vite.mjs",
+    "test:js": "node --test tests/*.test.mjs",
+    "test:py": "python -m unittest discover -s tests -v",
+    "test": "npm run test:js && npm run test:py",
+    "check:deps": "node tools/check-dependencies.mjs",
+    "check:js": "node tools/check-frontend.mjs",
+    "check:frontend-contract": "node --test tests/frontend-api-contract.test.mjs tests/request.test.mjs tests/error-boundary.test.mjs tests/three-d-job-state.test.mjs",
+    "check:py": "python -m compileall -q backend tests",
+    "check": "npm run check:deps && npm run check:js && npm run check:frontend-contract && npm run check:py"
+  },
+  "dependencies": {
+    "three": "^0.180.0"
+  },
+  "devDependencies": {
+    "vite": "8.2.0"
+  }
+}
